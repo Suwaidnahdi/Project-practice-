@@ -2,13 +2,14 @@ import os
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import RedirectResponse
-from fastapi.security import OAuth2PasswordRequestForm
-from jose import jwt
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from jose import jwt, JWTError
 from passlib.context import CryptContext
 from pydantic import BaseModel, EmailStr
 
 from db.models.user import User
-from api.deps import get_current_user
+from db.models.blacklisted_token import BlacklistedToken
+from api.deps import get_current_user, oauth2_scheme
 from services.google_calendar import get_auth_url, exchange_code
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -25,6 +26,12 @@ class RegisterRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    full_name: str
+    google_connected: bool
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -81,3 +88,33 @@ async def google_callback(code: str, state: str):
 
     await exchange_code(code=code, user=user)
     return {"message": "Google Calendar connected successfully"}
+
+
+@router.get("/me", response_model=UserResponse)
+async def get_me(current_user: User = Depends(get_current_user)):
+    """Return the currently logged-in user's profile."""
+    return UserResponse(
+        id=str(current_user.id),
+        email=current_user.email,
+        full_name=current_user.full_name,
+        google_connected=current_user.google_tokens is not None,
+    )
+
+
+@router.post("/logout")
+async def logout(
+    token: str = Depends(oauth2_scheme),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Invalidate the current JWT token.
+    The token is blacklisted and rejected on all future requests.
+    """
+    try:
+        payload = jwt.decode(token, os.getenv("JWT_SECRET"), algorithms=["HS256"])
+        expires_at = datetime.utcfromtimestamp(payload.get("exp", 0))
+    except JWTError:
+        expires_at = datetime.utcnow()
+
+    await BlacklistedToken(token=token, expires_at=expires_at).insert()
+    return {"message": "Logged out successfully"}

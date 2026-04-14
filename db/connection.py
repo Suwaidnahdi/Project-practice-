@@ -7,6 +7,7 @@ from db.models.user import User
 from db.models.document import Document
 from db.models.extracted_date import ExtractedDate
 from db.models.calendar_event import CalendarEvent
+from db.models.blacklisted_token import BlacklistedToken
 
 load_dotenv()
 
@@ -27,7 +28,7 @@ async def connect_db() -> AsyncIOMotorClient:
 
     await init_beanie(
         database=_client.scheduly,
-        document_models=[User, Document, ExtractedDate, CalendarEvent],
+        document_models=[User, Document, ExtractedDate, CalendarEvent, BlacklistedToken],
     )
 
     print("Connected to MongoDB (pool: min=2, max=10)")

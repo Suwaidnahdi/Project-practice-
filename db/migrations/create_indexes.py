@@ -50,6 +50,14 @@ async def run():
     ])
     print("calendar_events: indexes created")
 
+    # ── blacklisted_tokens ────────────────────────────────────
+    # TTL index: MongoDB auto-deletes documents once expires_at is reached
+    await db.blacklisted_tokens.create_indexes([
+        IndexModel([("expires_at", ASCENDING)], expireAfterSeconds=0, name="blacklisted_tokens_ttl"),
+        IndexModel([("token", ASCENDING)], name="blacklisted_tokens_token"),
+    ])
+    print("blacklisted_tokens: indexes created")
+
     client.close()
     print("\nAll indexes created successfully.")
 
