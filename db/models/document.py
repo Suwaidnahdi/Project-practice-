@@ -1,11 +1,11 @@
 from datetime import datetime
 from typing import Optional
-from beanie import Document, Link
+from beanie import Document as BeanieDocument, Link
 from pydantic import Field
 from db.models.user import User
 
 
-class Document(Document):
+class Document(BeanieDocument):
     """
     A file or text submitted by a user.
     After processing, extracted dates are stored in the ExtractedDate collection.

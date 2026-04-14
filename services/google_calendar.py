@@ -35,7 +35,7 @@ CLIENT_CONFIG = {
 }
 
 
-def get_auth_url() -> str:
+def get_auth_url(state: str = "") -> str:
     """Generate the Google OAuth2 URL to send the user to."""
     flow = Flow.from_client_config(
         CLIENT_CONFIG,
@@ -46,6 +46,7 @@ def get_auth_url() -> str:
         access_type="offline",
         include_granted_scopes="true",
         prompt="consent",  # force refresh_token to always be returned
+        state=state,
     )
     return auth_url
 
