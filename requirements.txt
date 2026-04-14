@@ -1,0 +1,14 @@
+# Database
+motor==3.4.0
+beanie==1.25.0
+
+# Environment
+python-dotenv==1.0.1
+
+# Google Calendar
+google-auth==2.29.0
+google-auth-oauthlib==1.2.0
+google-api-python-client==2.126.0
+
+# Validation
+pydantic[email]==2.7.1
