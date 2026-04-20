@@ -24,6 +24,7 @@ async def connect_db() -> AsyncIOMotorClient:
         maxPoolSize=10,   # max concurrent connections
         minPoolSize=2,    # keep 2 connections warm at all times
         serverSelectionTimeoutMS=5000,
+        tlsAllowInvalidCertificates=True,
     )
 
     await init_beanie(
