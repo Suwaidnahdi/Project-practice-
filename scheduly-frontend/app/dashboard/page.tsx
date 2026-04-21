@@ -48,6 +48,14 @@ export default function DashboardPage() {
   const nextWeek = () => setWeekStart(d => { const n = new Date(d); n.setDate(n.getDate() + 7); return n })
   const goToday  = () => { const d = new Date(); d.setDate(d.getDate() - d.getDay()); setWeekStart(d); setSelected(new Date()) }
 
+  const goToDate = (date: Date) => {
+    const ws = new Date(date)
+    ws.setDate(date.getDate() - date.getDay())
+    ws.setHours(0, 0, 0, 0)
+    setWeekStart(ws)
+    setSelected(date)
+  }
+
   useEffect(() => {
     if (!getToken()) return
     getCalendarEvents(weekStart).then(setEvents).catch(() => {})
@@ -96,6 +104,8 @@ export default function DashboardPage() {
           activeCalendarId={activeCalId}
           onSelectCalendar={setActiveCalId}
           onNewEvent={() => composerRef.current?.focus()}
+          selected={selected}
+          onDateSelect={goToDate}
         />
 
         <main className="flex-1 flex flex-col min-w-0 bg-card overflow-hidden">

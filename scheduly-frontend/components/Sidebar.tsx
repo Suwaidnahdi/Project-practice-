@@ -13,14 +13,19 @@ const MONTH_NAMES = [
 const DOW_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 interface MiniMonthProps {
-  selectedDay: number  // day-of-month
-  today: number        // day-of-month
+  selected: Date
+  today: Date
+  onSelect: (date: Date) => void
 }
 
-function MiniMonth({ selectedDay, today }: MiniMonthProps) {
-  const now = new Date()
-  const [year, setYear]   = useState(now.getFullYear())
-  const [month, setMonth] = useState(now.getMonth())
+function MiniMonth({ selected, today, onSelect }: MiniMonthProps) {
+  const [year, setYear]   = useState(selected.getFullYear())
+  const [month, setMonth] = useState(selected.getMonth())
+
+  useEffect(() => {
+    setYear(selected.getFullYear())
+    setMonth(selected.getMonth())
+  }, [selected])
 
   const firstDayOfWeek = new Date(year, month, 1).getDay()
   const daysInMonth    = new Date(year, month + 1, 0).getDate()
@@ -38,6 +43,9 @@ function MiniMonth({ selectedDay, today }: MiniMonthProps) {
     if (month === 11) { setYear(y => y + 1); setMonth(0) }
     else setMonth(m => m + 1)
   }
+
+  const isSameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 
   return (
     <div className="py-1 pb-3 border-b border-border-default mb-2">
@@ -80,12 +88,14 @@ function MiniMonth({ selectedDay, today }: MiniMonthProps) {
         {cells.map((d, i) => {
           if (d === null) return <div key={`empty-${i}`} />
 
-          const isSel   = d === selectedDay
-          const isToday = d === today
+          const date    = new Date(year, month, d)
+          const isSel   = isSameDay(date, selected)
+          const isToday = isSameDay(date, today)
 
           return (
             <div
               key={`day-${d}`}
+              onClick={() => onSelect(date)}
               className={[
                 'h-[26px] flex items-center justify-center text-[12px] rounded cursor-pointer',
                 '[font-variant-numeric:tabular-nums]',
@@ -157,6 +167,8 @@ interface SidebarProps {
   activeCalendarId: CalendarId
   onSelectCalendar: (id: CalendarId) => void
   onNewEvent: () => void
+  selected: Date
+  onDateSelect: (date: Date) => void
 }
 
 export default function Sidebar({
@@ -164,8 +176,10 @@ export default function Sidebar({
   activeCalendarId,
   onSelectCalendar,
   onNewEvent,
+  selected,
+  onDateSelect,
 }: SidebarProps) {
-  const today = new Date().getDate()
+  const today = new Date()
 
   return (
     <aside className="w-sidebar flex-shrink-0 bg-card border-r border-border-default p-4 flex flex-col gap-1.5 h-[calc(100vh-64px)] overflow-y-auto">
@@ -179,7 +193,7 @@ export default function Sidebar({
       </button>
 
       {/* Mini month */}
-      <MiniMonth selectedDay={today} today={today} />
+      <MiniMonth selected={selected} today={today} onSelect={onDateSelect} />
 
       {/* Calendars */}
       <SectionLabel>Calendars</SectionLabel>
