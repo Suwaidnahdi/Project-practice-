@@ -27,6 +27,8 @@ import {
   Loader2,
   Lock,
   ExternalLink,
+  MessageCircle,
+  Send,
   type LucideProps,
 } from 'lucide-react'
 
@@ -59,6 +61,8 @@ export const icons = {
   'loader-2':        Loader2,
   lock:              Lock,
   'external-link':   ExternalLink,
+  'message-circle':  MessageCircle,
+  send:              Send,
 } as const
 
 export type IconName = keyof typeof icons

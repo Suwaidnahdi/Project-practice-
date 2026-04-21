@@ -4,8 +4,9 @@ import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Icon from '@/components/Icon'
-import { MOCK_USER, MOCK_EXTRACTED_EVENTS } from '@/lib/mock-data'
-import type { ExtractedEvent, CalendarEvent } from '@/lib/types'
+import { uploadDocument, extractDatesFromDocument, confirmExtractedEvents, updateExtractedEvent, skipExtractedEvent, getCurrentUser } from '@/lib/api'
+import { getToken } from '@/lib/auth'
+import type { ExtractedEvent, CalendarEvent, User } from '@/lib/types'
 
 // ─── State machine ────────────────────────────────────────────────────────────
 
@@ -78,7 +79,13 @@ export default function UploadPage() {
   const [progress,    setProgress]    = useState(0)
   const [editForm,    setEditForm]    = useState({ title: '', date: '', time: '', notes: '' })
 
+  const [user, setUser] = useState<User | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!getToken()) { router.replace('/'); return }
+    getCurrentUser().then(setUser).catch(() => {})
+  }, [router])
 
   // Animate progress bar when scanning starts
   useEffect(() => {
@@ -109,7 +116,7 @@ export default function UploadPage() {
     e.target.value = ''
   }
 
-  // ── Upload & scan simulation ───────────────────────────────────────────────
+  // ── Upload & scan ──────────────────────────────────────────────────────────
 
   const handleUpload = async () => {
     if (state.kind !== 'file-selected') return
@@ -117,15 +124,17 @@ export default function UploadPage() {
 
     setState({ kind: 'scanning', filename, filesize })
 
-    // TODO: replace with api.uploadDocument(state.file) → api.extractDatesFromDocument(fileId)
-    await new Promise<void>(resolve => setTimeout(resolve, 2000))
-
-    const events = MOCK_EXTRACTED_EVENTS.map(e => ({ ...e }))
-    if (events.length === 0) {
-      setState({ kind: 'empty', filename })
-    } else {
-      setState({ kind: 'results', filename, events })
-      setSelectedIds(new Set(events.map(e => e.id)))
+    try {
+      const { fileId } = await uploadDocument(state.file)
+      const events = await extractDatesFromDocument(fileId)
+      if (events.length === 0) {
+        setState({ kind: 'empty', filename })
+      } else {
+        setState({ kind: 'results', filename, events })
+        setSelectedIds(new Set(events.map(e => e.id)))
+      }
+    } catch (err) {
+      setState({ kind: 'error', message: err instanceof Error ? err.message : 'Upload failed' })
     }
   }
 
@@ -150,7 +159,7 @@ export default function UploadPage() {
     const updated = state.events.map(e =>
       e.id === id ? { ...e, status: 'skipped' as const } : e
     )
-    // TODO: replace with api.skipExtractedEvent(id)
+    skipExtractedEvent(id).catch(() => {})
     if (state.kind === 'results') setState({ kind: 'results', filename: state.filename, events: updated })
     else setState({ ...state, events: updated })
     setSelectedIds(prev => { const next = new Set(prev); next.delete(id); return next })
@@ -171,7 +180,7 @@ export default function UploadPage() {
         ? { ...e, title: editForm.title, date: editForm.date, time: editForm.time }
         : e
     )
-    // TODO: replace with api.updateExtractedEvent(state.editingId, { title, date, time })
+    updateExtractedEvent(state.editingId, { title: editForm.title, date: editForm.date, time: editForm.time }).catch(() => {})
     setState({ kind: 'results', filename: state.filename, events: updated })
   }
 
@@ -184,12 +193,12 @@ export default function UploadPage() {
 
   const handleConfirm = async () => {
     if (state.kind !== 'results') return
-    const toAdd = state.events.filter(e => selectedIds.has(e.id))
-
-    // TODO: replace with api.confirmExtractedEvents(Array.from(selectedIds))
-    await new Promise<void>(resolve => setTimeout(resolve, 1000))
-
-    setState({ kind: 'success', addedEvents: toAdd.map(toCalendarEvent) })
+    try {
+      const { created } = await confirmExtractedEvents(Array.from(selectedIds))
+      setState({ kind: 'success', addedEvents: created.length > 0 ? created : state.events.filter(e => selectedIds.has(e.id)).map(toCalendarEvent) })
+    } catch {
+      setState({ kind: 'error', message: 'Failed to add events to calendar. Please try again.' })
+    }
   }
 
   // ─── Renders ───────────────────────────────────────────────────────────────
@@ -730,7 +739,7 @@ export default function UploadPage() {
 
   return (
     <div className="h-screen bg-page flex flex-col overflow-hidden">
-      <Navbar activeLink="Dashboard" user={MOCK_USER} />
+      <Navbar activeLink="Dashboard" user={user} />
 
       {showingResults ? (
         <>
