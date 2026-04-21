@@ -108,7 +108,7 @@ export default function DashboardPage() {
           onDateSelect={goToDate}
         />
 
-        <main className="flex-1 flex flex-col min-w-0 bg-card overflow-hidden">
+        <main className="flex-1 flex flex-col min-w-0 min-h-0 bg-card overflow-hidden">
           <div className="px-6 pt-4 pb-0 bg-card flex-shrink-0">
             <Composer ref={composerRef} onAdd={addFromComposer} />
           </div>
