@@ -87,7 +87,8 @@ async def google_callback(code: str, state: str):
         raise HTTPException(status_code=404, detail="User not found")
 
     await exchange_code(code=code, user=user)
-    return {"message": "Google Calendar connected successfully"}
+    frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3000")
+    return RedirectResponse(url=f"{frontend_url}/onboarding/walkthrough")
 
 
 @router.get("/me", response_model=UserResponse)

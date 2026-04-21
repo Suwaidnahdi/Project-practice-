@@ -44,3 +44,44 @@ async def list_extracted_dates(doc_id: PydanticObjectId, current_user: User = De
         )
         for d in dates
     ]
+
+
+class ExtractedDateUpdate(BaseModel):
+    label: Optional[str] = None
+    extracted_datetime: Optional[datetime] = None
+
+
+@router.patch("/extracted/{date_id}", response_model=ExtractedDateResponse)
+async def update_extracted_date(
+    date_id: PydanticObjectId,
+    data: ExtractedDateUpdate,
+    current_user: User = Depends(get_current_user),
+):
+    """Update an extracted date's title or datetime before confirming it."""
+    extracted = await ExtractedDate.get(date_id)
+    if not extracted or extracted.user.ref.id != current_user.id:
+        raise HTTPException(status_code=404, detail="Extracted date not found")
+
+    if data.label is not None:
+        extracted.label = data.label
+    if data.extracted_datetime is not None:
+        extracted.extracted_datetime = data.extracted_datetime
+
+    await extracted.save()
+    return ExtractedDateResponse(
+        id=str(extracted.id),
+        extracted_datetime=extracted.extracted_datetime,
+        context=extracted.context,
+        label=extracted.label,
+        confidence=extracted.confidence,
+        is_converted=extracted.is_converted,
+    )
+
+
+@router.delete("/extracted/{date_id}", status_code=204)
+async def skip_extracted_date(date_id: PydanticObjectId, current_user: User = Depends(get_current_user)):
+    """Mark an extracted date as skipped (delete it)."""
+    extracted = await ExtractedDate.get(date_id)
+    if not extracted or extracted.user.ref.id != current_user.id:
+        raise HTTPException(status_code=404, detail="Extracted date not found")
+    await extracted.delete()

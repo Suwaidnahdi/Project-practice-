@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from beanie import PydanticObjectId
 
 from db.models.calendar_event import CalendarEvent
+from db.models.extracted_date import ExtractedDate
 from db.models.user import User
 from api.deps import get_current_user
 from services.google_calendar import create_event, delete_event
@@ -97,6 +98,48 @@ async def sync_event_to_google(event_id: PydanticObjectId, current_user: User = 
 
     event = await create_event(current_user, event)
     return _to_response(event)
+
+
+class BulkConfirmRequest(BaseModel):
+    ids: List[str]  # extracted date IDs to confirm
+
+
+@router.post("/bulk", response_model=List[CalendarEventResponse], status_code=status.HTTP_201_CREATED)
+async def bulk_confirm_events(data: BulkConfirmRequest, current_user: User = Depends(get_current_user)):
+    """
+    Confirm a list of extracted dates and create calendar events from them.
+    Syncs to Google Calendar if connected.
+    """
+    created = []
+    for date_id in data.ids:
+        try:
+            extracted = await ExtractedDate.get(date_id)
+            if not extracted or extracted.user.ref.id != current_user.id:
+                continue
+
+            event = CalendarEvent(
+                user=current_user,
+                extracted_date=extracted,
+                title=extracted.label or extracted.context or "Scheduly Event",
+                start_datetime=extracted.extracted_datetime,
+                end_datetime=extracted.extracted_datetime + timedelta(hours=1),
+            )
+            await event.insert()
+
+            if current_user.google_tokens:
+                try:
+                    event = await create_event(current_user, event)
+                except Exception:
+                    pass
+
+            extracted.is_converted = True
+            await extracted.save()
+
+            created.append(_to_response(event))
+        except Exception:
+            continue
+
+    return created
 
 
 # ── Helper ────────────────────────────────────────────────────────────────────

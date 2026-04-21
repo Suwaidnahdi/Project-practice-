@@ -123,16 +123,17 @@ async def _handle_tool_call(tool_name: str, args: dict, user: User) -> str:
         )
         await event.insert()
 
-        # Auto-sync to Google if connected
-        if user.google_tokens:
+        # Re-fetch user to get latest google_tokens before syncing
+        fresh_user = await User.get(str(user.id))
+        if fresh_user and fresh_user.google_tokens:
             try:
-                event = await google_create_event(user, event)
+                event = await google_create_event(fresh_user, event)
                 return (
                     f"Event '{event.title}' created and synced to Google Calendar. "
                     f"Start: {start.strftime('%A, %B %d at %I:%M %p')}"
                 )
-            except Exception:
-                pass
+            except Exception as e:
+                print(f"[chatbot] Google sync failed: {e}")
 
         return (
             f"Event '{event.title}' saved. "

@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   Scheduly Design System — Colors & Type tokens
+   ============================================================ */
+
+:root {
+  /* ---------- Color tokens ---------- */
+
+  /* Primary / brand */
+  --bg-primary:        #E04545;
+  --bg-primary-hover:  #C73A3A;
+  --bg-active:         #FEF2F2;
+
+  /* Surfaces */
+  --bg-page:           #F8F9FC;
+  --bg-card:           #FFFFFF;
+  --bg-card-hover:     #F1F3F9;
+
+  /* Text */
+  --text-heading:      #1F2937;
+  --text-body:         #6B7280;
+
+  /* Borders */
+  --border-default:    #E5E7EB;
+  --border-muted:      #D1D5DB;
+
+  /* Semantic */
+  --color-success:     #10B981;
+  --color-warning:     #F59E0B;
+  --color-error:       #EF4444;
+
+  /* ---------- Type ---------- */
+  --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Semantic type scale (desktop-first) */
+  --type-display-size: 40px;   --type-display-line: 48px;  --type-display-weight: 700;
+  --type-h1-size:      32px;   --type-h1-line:      40px;  --type-h1-weight:      700;
+  --type-h2-size:      24px;   --type-h2-line:      32px;  --type-h2-weight:      600;
+  --type-h3-size:      18px;   --type-h3-line:      26px;  --type-h3-weight:      600;
+  --type-body-size:    15px;   --type-body-line:    22px;  --type-body-weight:    400;
+  --type-small-size:   13px;   --type-small-line:   18px;  --type-small-weight:   400;
+  --type-caption-size: 12px;   --type-caption-line: 16px;  --type-caption-weight: 500;
+
+  /* ---------- Spacing ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---------- Radii ---------- */
+  --radius-sm: 4px;
+  --radius:    8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* ---------- Shadows ---------- */
+  --shadow-xs: 0 1px 1px rgba(17, 24, 39, 0.04);
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05), 0 1px 3px rgba(17, 24, 39, 0.06);
+  --shadow-md: 0 4px 8px rgba(17, 24, 39, 0.06), 0 2px 4px rgba(17, 24, 39, 0.04);
+  --shadow-lg: 0 12px 24px rgba(17, 24, 39, 0.08), 0 4px 8px rgba(17, 24, 39, 0.04);
+  --shadow-focus: 0 0 0 3px rgba(224, 69, 69, 0.18);
+
+  /* ---------- Layout ---------- */
+  --navbar-height: 64px;
+  --navbar-padding-x: 32px;
+}
+
+/* ============================================================
+   Base resets
+   ============================================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  color: var(--text-body);
+  background: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4 {
+  color: var(--text-heading);
+  margin: 0;
+  font-family: var(--font-sans);
+}
+
+h1 { font-size: var(--type-h1-size); line-height: var(--type-h1-line); font-weight: var(--type-h1-weight); letter-spacing: -0.01em; }
+h2 { font-size: var(--type-h2-size); line-height: var(--type-h2-line); font-weight: var(--type-h2-weight); letter-spacing: -0.005em; }
+h3 { font-size: var(--type-h3-size); line-height: var(--type-h3-line); font-weight: var(--type-h3-weight); }
+p  { margin: 0; font-size: var(--type-body-size); line-height: var(--type-body-line); }
+
+button { font-family: var(--font-sans); }
+input  { font-family: var(--font-sans); }
