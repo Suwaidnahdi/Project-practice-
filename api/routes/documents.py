@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
 from pydantic import BaseModel
@@ -7,10 +7,12 @@ from beanie import PydanticObjectId
 
 from db.models.document import Document
 from db.models.extracted_date import ExtractedDate
+from db.models.calendar_event import CalendarEvent
 from db.models.user import User
 from api.deps import get_current_user
 from services.date_extractor import extract_dates
 from services.file_handler import save_upload, extract_text
+from services.google_calendar import create_event
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -147,3 +149,75 @@ async def delete_document(doc_id: PydanticObjectId, current_user: User = Depends
     if not doc or doc.user.ref.id != current_user.id:
         raise HTTPException(status_code=404, detail="Document not found")
     await doc.delete()
+
+
+class SyncResult(BaseModel):
+    synced: int
+    skipped: int
+    failed: int
+    events: List[str]  # Google Calendar event IDs
+
+
+@router.post("/{doc_id}/sync-to-calendar", response_model=SyncResult)
+async def sync_document_to_calendar(
+    doc_id: PydanticObjectId,
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Convert all extracted dates from a document into Google Calendar events.
+
+    - Creates a CalendarEvent for each extracted date not yet converted
+    - Syncs each event to Google Calendar immediately
+    - Marks each ExtractedDate as is_converted = True
+    - Requires Google Calendar to be connected (/auth/google/connect)
+    """
+    if not current_user.google_tokens:
+        raise HTTPException(
+            status_code=400,
+            detail="Google Calendar not connected. Visit /auth/google/connect first.",
+        )
+
+    doc = await Document.get(doc_id)
+    if not doc or doc.user.ref.id != current_user.id:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    if doc.status != "done":
+        raise HTTPException(
+            status_code=400,
+            detail=f"Document is still '{doc.status}'. Wait for extraction to complete before syncing.",
+        )
+
+    dates = await ExtractedDate.find({
+        "document.$id": doc_id,
+        "is_converted": False,
+    }).to_list()
+
+    if not dates:
+        raise HTTPException(status_code=404, detail="No unsynced extracted dates found for this document.")
+
+    synced, skipped, failed = 0, 0, 0
+    google_event_ids = []
+
+    for extracted in dates:
+        try:
+            event = CalendarEvent(
+                user=current_user,
+                extracted_date=extracted,
+                title=extracted.label or extracted.context or "Scheduly Event",
+                start_datetime=extracted.extracted_datetime,
+                end_datetime=extracted.extracted_datetime + timedelta(hours=1),
+            )
+            await event.insert()
+
+            event = await create_event(current_user, event)
+            google_event_ids.append(event.google_event_id)
+
+            extracted.is_converted = True
+            await extracted.save()
+
+            synced += 1
+        except Exception as exc:
+            print(f"[sync] Failed to sync extracted date {extracted.id}: {exc}")
+            failed += 1
+
+    return SyncResult(synced=synced, skipped=skipped, failed=failed, events=google_event_ids)

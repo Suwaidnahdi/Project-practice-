@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from db.connection import connect_db, close_db
-from api.routes import auth, documents, extracted_dates, calendar_events
+from api.routes import auth, documents, extracted_dates, calendar_events, chat
 
 
 @asynccontextmanager
@@ -22,6 +22,7 @@ app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(extracted_dates.router)
 app.include_router(calendar_events.router)
+app.include_router(chat.router)
 
 
 @app.get("/", tags=["health"])
