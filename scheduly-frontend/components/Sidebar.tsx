@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { Calendar, CalendarId } from '@/lib/types'
 import Icon from '@/components/Icon'
 
